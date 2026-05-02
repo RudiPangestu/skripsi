@@ -1,0 +1,34 @@
+# Virtual environment
+venv/
+env/
+.env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+eggs/
+
+# Django
+db.sqlite3
+media/uploads/
+*.log
+
+# ML Models (large files)
+saved_models/*.pth
+saved_models/*.pt
+saved_models/*.bin
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

@@ -1,0 +1,265 @@
+{% extends "detector/base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        margin-bottom: 2rem;
+    }
+
+    .dashboard-header h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .dashboard-header p {
+        color: var(--text-secondary);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 1.25rem;
+        transition: all 0.3s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        margin-bottom: 0.75rem;
+    }
+
+    .stat-card:nth-child(1) .stat-icon { background: rgba(99, 102, 241, 0.15); color: var(--accent-primary); }
+    .stat-card:nth-child(2) .stat-icon { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+    .stat-card:nth-child(3) .stat-icon { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .stat-card:nth-child(4) .stat-icon { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .metrics-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .metrics-table th {
+        padding: 12px 16px;
+        text-align: left;
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .metrics-table td {
+        padding: 12px 16px;
+        font-size: 0.95rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .metrics-table tr:hover td {
+        background: rgba(99, 102, 241, 0.05);
+    }
+
+    .metric-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .metric-bar-fill {
+        height: 6px;
+        border-radius: 3px;
+        min-width: 60px;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-muted);
+    }
+
+    .no-data i {
+        font-size: 48px;
+        margin-bottom: 1rem;
+        opacity: 0.3;
+    }
+
+    .comparison-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    @media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .comparison-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header animate-in">
+    <h1><i class="fas fa-chart-bar" style="color: var(--accent-primary);"></i> Model Dashboard</h1>
+    <p>Performance metrics and comparison between proposed and baseline models</p>
+</div>
+
+<!-- Stats Overview -->
+<div class="stats-grid" style="animation: fadeInUp 0.5s ease-out 0.1s both;">
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+        <div class="stat-value">{{ total_predictions }}</div>
+        <div class="stat-label">Total Predictions</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-value">{{ hate_predictions }}</div>
+        <div class="stat-label">Hate Detected</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-value">{{ non_hate_predictions }}</div>
+        <div class="stat-label">Non-Hate</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+        <div class="stat-value">
+            {% if total_predictions > 0 %}
+                {{ hate_predictions|floatformat:0 }}%
+            {% else %}
+                0%
+            {% endif %}
+        </div>
+        <div class="stat-label">Hate Rate</div>
+    </div>
+</div>
+
+{% if comparison %}
+<!-- Model Comparison -->
+<div class="comparison-grid" style="animation: fadeInUp 0.5s ease-out 0.2s both;">
+    <!-- Proposed Model -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-star" style="color: var(--warning);"></i>
+            Proposed Model (BLIP + RoBERTa + ResNet-50)
+        </div>
+        <table class="metrics-table">
+            <tbody>
+                <tr>
+                    <td>Accuracy</td>
+                    <td>
+                        <div class="metric-bar">
+                            <div class="metric-bar-fill" style="width: {{ comparison.proposed.accuracy|floatformat:0 }}%; background: var(--accent-primary);"></div>
+                            <span>{{ comparison.proposed.accuracy|floatformat:4 }}</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Precision</td>
+                    <td>{{ comparison.proposed.precision|floatformat:4 }}</td>
+                </tr>
+                <tr>
+                    <td>Recall</td>
+                    <td>{{ comparison.proposed.recall|floatformat:4 }}</td>
+                </tr>
+                <tr>
+                    <td>F1-Score</td>
+                    <td><strong>{{ comparison.proposed.f1_score|floatformat:4 }}</strong></td>
+                </tr>
+                <tr>
+                    <td>AUC-ROC</td>
+                    <td>{{ comparison.proposed.auc_roc|floatformat:4 }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Baseline Model -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-cube" style="color: var(--text-muted);"></i>
+            Baseline Model (RoBERTa + ResNet-50)
+        </div>
+        <table class="metrics-table">
+            <tbody>
+                <tr>
+                    <td>Accuracy</td>
+                    <td>
+                        <div class="metric-bar">
+                            <div class="metric-bar-fill" style="width: {{ comparison.baseline.accuracy|floatformat:0 }}%; background: var(--danger);"></div>
+                            <span>{{ comparison.baseline.accuracy|floatformat:4 }}</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>Precision</td>
+                    <td>{{ comparison.baseline.precision|floatformat:4 }}</td>
+                </tr>
+                <tr>
+                    <td>Recall</td>
+                    <td>{{ comparison.baseline.recall|floatformat:4 }}</td>
+                </tr>
+                <tr>
+                    <td>F1-Score</td>
+                    <td><strong>{{ comparison.baseline.f1_score|floatformat:4 }}</strong></td>
+                </tr>
+                <tr>
+                    <td>AUC-ROC</td>
+                    <td>{{ comparison.baseline.auc_roc|floatformat:4 }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+<!-- No Data -->
+<div class="card" style="animation: fadeInUp 0.5s ease-out 0.2s both;">
+    <div class="no-data">
+        <i class="fas fa-flask"></i>
+        <h3>No Training Data Yet</h3>
+        <p style="margin-top: 0.5rem;">Train the model to see performance metrics and comparison.</p>
+        <p style="margin-top: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent-primary);">
+            python3 -c "from ml.train import train_model; train_model(...)"
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

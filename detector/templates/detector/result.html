@@ -1,0 +1,292 @@
+{% extends "detector/base.html" %}
+
+{% block title %}Detection Result{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-header {
+        text-align: center;
+        padding: 2rem 0;
+    }
+
+    .result-indicator {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 42px;
+        animation: fadeInUp 0.5s ease-out;
+    }
+
+    .result-indicator.hate {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--danger);
+        box-shadow: 0 0 40px var(--glow-danger);
+        border: 2px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .result-indicator.safe {
+        background: rgba(16, 185, 129, 0.15);
+        color: var(--success);
+        box-shadow: 0 0 40px var(--glow-success);
+        border: 2px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .result-indicator.unknown {
+        background: rgba(245, 158, 11, 0.15);
+        color: var(--warning);
+        border: 2px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .result-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .result-title.hate { color: var(--danger); }
+    .result-title.safe { color: var(--success); }
+    .result-title.unknown { color: var(--warning); }
+
+    .confidence-bar-container {
+        max-width: 400px;
+        margin: 1rem auto;
+    }
+
+    .confidence-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--bg-secondary);
+        overflow: hidden;
+    }
+
+    .confidence-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 1s ease-out;
+    }
+
+    .confidence-fill.hate {
+        background: linear-gradient(90deg, #ef4444, #f87171);
+    }
+
+    .confidence-fill.safe {
+        background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .confidence-label {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .detail-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .detail-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+    }
+
+    .detail-card h3 {
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--text-muted);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .uploaded-image {
+        width: 100%;
+        max-height: 400px;
+        object-fit: contain;
+        border-radius: 12px;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+    }
+
+    .blip-caption {
+        background: rgba(99, 102, 241, 0.08);
+        border-radius: 10px;
+        padding: 1rem;
+        font-style: italic;
+        color: var(--text-secondary);
+        line-height: 1.6;
+        border-left: 3px solid var(--accent-primary);
+    }
+
+    .text-content {
+        background: var(--bg-secondary);
+        border-radius: 10px;
+        padding: 1rem;
+        color: var(--text-secondary);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+        line-height: 1.6;
+        word-break: break-word;
+    }
+
+    .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .error-notice {
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.2);
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 1rem;
+        color: var(--warning);
+        font-size: 0.9rem;
+    }
+
+    @media (max-width: 768px) {
+        .detail-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-header animate-in">
+    {% if result.is_hate %}
+    <div class="result-indicator hate">
+        <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    <h1 class="result-title hate">{{ result.prediction }}</h1>
+    {% elif error %}
+    <div class="result-indicator unknown">
+        <i class="fas fa-question"></i>
+    </div>
+    <h1 class="result-title unknown">{{ result.prediction }}</h1>
+    {% else %}
+    <div class="result-indicator safe">
+        <i class="fas fa-check-circle"></i>
+    </div>
+    <h1 class="result-title safe">{{ result.prediction }}</h1>
+    {% endif %}
+
+    <p style="color: var(--text-secondary); font-size: 1.05rem;">
+        Confidence: <strong>{{ result.confidence }}%</strong>
+    </p>
+
+    <div class="confidence-bar-container">
+        <div class="confidence-bar">
+            <div class="confidence-fill {% if result.is_hate %}hate{% else %}safe{% endif %}"
+                 style="width: {{ result.confidence }}%;"></div>
+        </div>
+        <div class="confidence-label">
+            <span>Non-Hate</span>
+            <span>Hate Speech</span>
+        </div>
+    </div>
+</div>
+
+{% if error %}
+<div class="error-notice animate-in" style="max-width: 600px; margin: 0 auto;">
+    <i class="fas fa-info-circle"></i>
+    <strong>Note:</strong> {{ error }}
+    <br><small>Train the model first using the training pipeline to get real predictions.</small>
+</div>
+{% endif %}
+
+<div class="detail-grid" style="animation: fadeInUp 0.5s ease-out 0.2s both;">
+    <!-- Left: Image -->
+    <div class="detail-card">
+        <h3><i class="fas fa-image" style="color: var(--accent-primary);"></i> Uploaded Image</h3>
+        {% if image_url %}
+        <img src="{{ image_url }}" alt="Uploaded meme" class="uploaded-image">
+        {% endif %}
+    </div>
+
+    <!-- Right: Analysis Details -->
+    <div class="detail-card">
+        <h3><i class="fas fa-robot" style="color: var(--accent-secondary);"></i> AI Analysis</h3>
+
+        {% if result.blip_caption %}
+        <div style="margin-bottom: 1rem;">
+            <label class="form-label">
+                <i class="fas fa-eye"></i> BLIP Visual Context
+            </label>
+            <div class="blip-caption">
+                "{{ result.blip_caption }}"
+            </div>
+        </div>
+        {% endif %}
+
+        {% if result.ocr_text %}
+        <div style="margin-bottom: 1rem;">
+            <label class="form-label">
+                <i class="fas fa-search"></i> OCR Detected Text (Auto)
+            </label>
+            <div class="blip-caption" style="border-left-color: var(--accent-secondary);">
+                "{{ result.ocr_text }}"
+            </div>
+        </div>
+        {% endif %}
+
+        {% if result.input_text %}
+        <div style="margin-bottom: 1rem;">
+            <label class="form-label">
+                <i class="fas fa-font"></i> Input Text
+            </label>
+            <div class="text-content">{{ result.input_text }}</div>
+        </div>
+        {% endif %}
+
+        <div>
+            <label class="form-label">
+                <i class="fas fa-code-merge"></i> Enriched Text (Fed to RoBERTa)
+            </label>
+            <div class="text-content">{{ result.enriched_text|truncatechars:300 }}</div>
+        </div>
+
+        <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div style="background: var(--bg-secondary); border-radius: 8px; padding: 0.75rem; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Probability</div>
+                <div style="font-size: 1.2rem; font-weight: 700; color: var(--text-primary); margin-top: 4px;">
+                    {{ result.probability }}
+                </div>
+            </div>
+            <div style="background: var(--bg-secondary); border-radius: 8px; padding: 0.75rem; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Classification</div>
+                <div style="margin-top: 4px;">
+                    {% if result.is_hate %}
+                    <span class="badge badge-danger"><i class="fas fa-times-circle"></i> Hate</span>
+                    {% else %}
+                    <span class="badge badge-success"><i class="fas fa-check-circle"></i> Safe</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="action-buttons" style="animation: fadeInUp 0.5s ease-out 0.3s both;">
+    <a href="{% url 'detector:index' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Analyze Another
+    </a>
+    <a href="{% url 'detector:dashboard' %}" class="btn btn-outline">
+        <i class="fas fa-chart-bar"></i> View Dashboard
+    </a>
+</div>
+{% endblock %}

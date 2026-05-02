@@ -1,0 +1,147 @@
+{% extends "detector/base.html" %}
+
+{% block title %}Prediction History{% endblock %}
+{% block nav_history %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-header {
+        margin-bottom: 2rem;
+    }
+
+    .history-header h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .history-item {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        padding: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        transition: all 0.3s;
+    }
+
+    .history-item:hover {
+        border-color: var(--border-hover);
+        transform: translateX(4px);
+    }
+
+    .history-thumb {
+        width: 80px;
+        height: 80px;
+        border-radius: 10px;
+        object-fit: cover;
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        flex-shrink: 0;
+    }
+
+    .history-info {
+        flex: 1;
+    }
+
+    .history-info h4 {
+        font-size: 1rem;
+        margin-bottom: 4px;
+    }
+
+    .history-info p {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .history-meta {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .history-confidence {
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .history-date {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-top: 4px;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-muted);
+    }
+
+    .empty-state i {
+        font-size: 48px;
+        opacity: 0.3;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-header animate-in">
+    <h1><i class="fas fa-clock-rotate-left" style="color: var(--accent-primary);"></i> Prediction History</h1>
+    <p style="color: var(--text-secondary);">Recent hate speech detection analyses</p>
+</div>
+
+<div class="history-list">
+    {% for pred in predictions %}
+    <div class="history-item" style="animation: fadeInUp 0.3s ease-out {{ forloop.counter0 }}00ms both;">
+        {% if pred.image %}
+        <img src="{{ pred.image.url }}" alt="Meme" class="history-thumb">
+        {% else %}
+        <div class="history-thumb" style="display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-image" style="color: var(--text-muted);"></i>
+        </div>
+        {% endif %}
+
+        <div class="history-info">
+            <h4>
+                {% if pred.is_hate %}
+                <span class="badge badge-danger"><i class="fas fa-times-circle"></i> Hate Speech</span>
+                {% else %}
+                <span class="badge badge-success"><i class="fas fa-check-circle"></i> Non-Hate</span>
+                {% endif %}
+            </h4>
+            {% if pred.blip_caption %}
+            <p style="margin-top: 4px;"><em>"{{ pred.blip_caption|truncatechars:100 }}"</em></p>
+            {% endif %}
+            {% if pred.input_text %}
+            <p>Text: {{ pred.input_text|truncatechars:80 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="history-meta">
+            <div class="history-confidence" style="color: {% if pred.is_hate %}var(--danger){% else %}var(--success){% endif %};">
+                {{ pred.confidence }}%
+            </div>
+            <div class="history-date">
+                {{ pred.created_at|date:"M d, Y H:i" }}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h3>No Predictions Yet</h3>
+        <p style="margin-top: 0.5rem;">Upload an image to start detecting hate speech.</p>
+        <a href="{% url 'detector:index' %}" class="btn btn-primary" style="margin-top: 1rem;">
+            <i class="fas fa-upload"></i> Upload Image
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
